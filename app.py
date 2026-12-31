@@ -1,20 +1,37 @@
 from pathlib import Path
 import pandas as pd
+from pandas.errors import EmptyDataError
 import streamlit as st
 
 st.set_page_config(page_title="Student Performance Analyzer")
 st.title("Student Performance Analyzer")
 
+SAMPLE_DATA = pd.DataFrame({
+    "Student": ["Ali", "Ayesha", "Hamza", "Zainab", "Usman"],
+    "Math":,
+    "Physics":,
+    "CS":,
+})
+
 uploaded = st.file_uploader("Student marks CSV upload karein (optional)", type=["csv"])
 df = None
 
 if uploaded is not None:
-    df = pd.read_csv(uploaded)
+    try:
+        df = pd.read_csv(uploaded)
+    except EmptyDataError:
+        st.warning("Uploaded CSV file khali hai.")
 else:
     csv_files = sorted(Path("data").glob("*.csv")) if Path("data").exists() else []
     if csv_files:
         selected_csv = st.selectbox("Repo dataset chunein:", [str(f) for f in csv_files])
-        df = pd.read_csv(selected_csv)
+        try:
+            df = pd.read_csv(selected_csv)
+        except EmptyDataError:
+            st.info(f"`{selected_csv}` khali thi, is liye sample data dikhaya ja raha hai.")
+            df = SAMPLE_DATA
+    else:
+        df = SAMPLE_DATA
 
 if df is not None and not df.empty:
     st.subheader("Data Preview")
@@ -32,5 +49,3 @@ if df is not None and not df.empty:
         st.bar_chart(df[num_cols].mean())
     else:
         st.info("Is CSV mein numeric score columns nahi mile.")
-else:
-    st.info("Analysis dekhne ke liye upar CSV file upload karein.")
